@@ -157,6 +157,23 @@ test('keys that do not match the request are not offered', async () => {
 	assert.ok(logs.some((l) => /PKCS12/.test(l)));
 });
 
+test('allowedStorages that is not an array means all storages', async () => {
+	for (const allowedStorages of ['PKCS12', 'JKS', {}, null, undefined]) {
+		assert.equal(parseSignArgs({ ...loginArgs, allowedStorages }).allowedStorages, null);
+	}
+	// The request shape eotinish.kz sends (data shortened).
+	const { handler, asked } = setup();
+	const data = Buffer.from('{"externalTypeId":"078109c5"}').toString('base64');
+	const args = { allowedStorages: 'PKCS12', format: 'cms', data, signingParams: {}, signerParams: { extKeyUsageOids: [] }, locale: 'ru' };
+	const res = await handler({ module: MODULE, method: 'sign', args }, context);
+	assert.equal(res.status, true);
+	assert.equal(asked.length, 1);
+	const { content, signers } = verifyCms(pemToDer(Buffer.from(res.body.result[0])));
+	assert.equal(signers[0].valid, true);
+	// Without decode the base64 text itself is signed.
+	assert.equal(content.toString(), data);
+});
+
 test('keyMismatch checks storages, key usage, IIN, BIN, serial, chain and validity', () => {
 	const cert = signer.certificate;
 	const args = (signerParams, extra = {}) => parseSignArgs({ ...loginArgs, signerParams: { extKeyUsageOids: [], ...signerParams }, ...extra });

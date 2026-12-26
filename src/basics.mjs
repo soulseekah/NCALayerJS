@@ -59,7 +59,8 @@ function isObject(value) {
 }
 
 /**
- * Validates sign() arguments.
+ * Validates sign() arguments. In the result, allowedStorages is null when
+ * all storages are allowed.
  *
  * @param {*} args Request args.
  * @returns {{format: string, items: Array<string>, signingParams: object, signerParams: object, allowedStorages: Array<string>|null}}
@@ -82,10 +83,9 @@ export function parseSignArgs(args) {
 	if (!isObject(signerParams) || !Array.isArray(signerParams.extKeyUsageOids)) {
 		throw new Failure('INVALID_SIGNING_PARAMS', 'signerParams.extKeyUsageOids must be an array');
 	}
-	if (allowedStorages !== undefined && allowedStorages !== null && !Array.isArray(allowedStorages)) {
-		throw new Failure('INVALID_SIGNING_PARAMS', 'allowedStorages must be an array');
-	}
-	return { format, items, signingParams, signerParams, allowedStorages: allowedStorages ?? null };
+	// NCALayer reads this with optJSONArray: a non-array means all storages.
+	const storages = Array.isArray(allowedStorages) ? allowedStorages : null;
+	return { format, items, signingParams, signerParams, allowedStorages: storages };
 }
 
 /**
